@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>코지 제설차 — Google AI Studio(Gemini)로 만든 작은 행성 제설 + 보스전 3D 게임</title>
+<meta name="description" content="눈 덮인 작은 구형 행성을 꼬마 제설차로 한 바퀴! 주민들 집 앞 눈을 치우고, 마지막엔 눈사람 왕과 보스전. Gemini가 행성 주민·부탁·보스를 만들고 행성 신문을 써 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="코지 제설차, 제설 게임, 눈 치우기 게임, 작은 행성, 보스전, Three.js 게임, 웹 게임, Google AI Studio, Gemini API, AI 게임, snow plow game, tiny planet">
+<link rel="canonical" href="https://djai32521.github.io/Cozy_Snow_Plow/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="코지 제설차 — 작은 행성 제설 + 보스전 3D 게임">
+<meta property="og:description" content="꼬마 제설차로 눈 덮인 작은 행성을 치우고 눈사람 왕을 물리치세요! Gemini가 주민과 보스를 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Cozy_Snow_Plow/">
+<meta property="og:image" content="https://djai32521.github.io/Cozy_Snow_Plow/og.png">
+<meta name="theme-color" content="#1b2a4a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"코지 제설차 (Cozy Snow Plow)","url":"https://djai32521.github.io/Cozy_Snow_Plow/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Cozy action","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js 작은 구형 행성 제설 + 보스전 게임. Google AI Studio의 Gemini API가 주민·부탁·보스와 행성 신문을 만듭니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="cv" aria-label="planet"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">❄️</span><div><b data-i18n="appName">코지 제설차</b><small data-i18n="tagline">Google AI Studio · Gemini가 만든 작은 행성 제설 + 보스전</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="stats">
+    <div class="stat"><span data-i18n="cleared">제설률</span><b id="hCov">0%</b><div class="bar"><i id="hCovBar"></i></div></div>
+    <div class="stat"><span data-i18n="houses">집 앞</span><b id="hHouse">0/4</b></div>
+    <div class="stat"><span data-i18n="gifts">선물</span><b id="hGift">0</b></div>
+    <div class="stat"><span data-i18n="time">시간</span><b id="hTime">0:00</b></div>
+  </div>
+  <aside class="quests card" id="quests"></aside>
+  <div class="boss card" id="bossBar" hidden>
+    <div class="bosshead"><b id="bossName">눈사람 왕</b><span id="hearts">❤️❤️❤️</span></div>
+    <div class="hp"><i id="bossHp"></i></div>
+    <small id="bossTip" data-i18n="bossTip">내려찍은 뒤 파랗게 빛나는 동안 부딪혀요! (Space 부스트)</small>
+  </div>
+  <div id="bubble" class="bubble" hidden></div>
+  <div class="hintbar" data-i18n="help">↑/W 전진 · ↓/S 후진 · ←/→ 방향 · Space 부스트</div>
+  <div class="pad" id="pad" hidden>
+    <button data-k="ArrowUp">▲</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">▼</button><button data-k="Space" class="boost">🔥</button>
+  </div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 작은 행성 제설 + 보스전</div>
+    <h1 data-i18n="heroTitle">눈 덮인 작은 행성,<br><em>한 바퀴 치워 볼까요?</em></h1>
+    <p class="muted" data-i18n="heroSub">꼬마 제설차로 둥근 행성을 달리며 주민들 집 앞 눈을 치우세요. 제설률 50%를 넘기면 눈을 다시 덮으려는 보스가 나타납니다!</p>
+    <div class="brief card">
+      <div class="head"><h3 id="planetName">행성</h3><span id="srcTag" class="tag"></span></div>
+      <p id="planetIntro" class="briefing"></p>
+      <ul id="residents" class="residents"></ul>
+    </div>
+    <div class="gen">
+      <input id="themeIn" data-i18n-ph="themePh" placeholder="행성 테마 (예: 고양이 마을, 우주 빵집, 펭귄 온천)">
+      <button id="genBtn" class="ghost" data-i18n="genBtn">✨ AI로 행성 만들기</button>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🚜 제설 출동</button></div>
+    <ul class="howto">
+      <li data-i18n="how1">⌨️ ↑/W 전진 · ←/→ 방향 · Space 부스트</li>
+      <li data-i18n="how2">🏠 집 앞 동그라미 안의 눈을 모두 치우기</li>
+      <li data-i18n="how3">🎁 선물 상자를 모으면 보너스</li>
+      <li data-i18n="how4">👑 보스가 내려찍은 직후가 공격 찬스</li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" id="endKick"></div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card news">
+      <div class="head"><h3 data-i18n="newsTitle">📰 행성 신문 호외</h3><button id="newsBtn" class="primary sm" data-i18n="newsBtn">기사 받기</button></div>
+      <div id="news" class="muted" data-i18n="newsEmpty">버튼을 누르면 Gemini가 오늘의 제설 작전을 행성 신문 기사로 써 줍니다.</div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 하기</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Cozy_Snow_Plow" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelIn" class="modelIn" placeholder="gemini-…" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
