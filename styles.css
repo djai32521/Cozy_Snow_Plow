@@ -85,3 +85,8 @@ dialog input,dialog select{display:block;width:100%;margin-top:6px;padding:9px;b
   .residents{grid-template-columns:1fr 1fr 1fr}.residents li{font-size:11.5px;padding:5px 8px}.residents b{font-size:12px}
   .panel h1{font-size:30px;margin:6px 0}.panel p{margin-bottom:8px;font-size:14px}.howto{margin-top:10px}
 }
+/* 휴대폰 가로: 방향 패드가 부탁 목록을 가리지 않게 */
+@media (orientation:landscape) and (max-height:500px) and (max-width:980px){
+  .quests{max-height:calc(100svh - 236px);min-height:92px;overflow:auto}.hintbar{display:none}
+  .pad .boost{bottom:44px}
+}
